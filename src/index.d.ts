@@ -57,7 +57,45 @@ export declare function addHijriMonths(
   months: number,
 ): HijriParts;
 
-declare const hijriDateKit: {
+export interface RamadanCountdown {
+  inRamadan: boolean;
+  daysUntil: number;
+  hijriYear: number;
+  startDate: Date;
+  endDate: Date;
+  monthLength: number;
+  dayOfRamadan: number | null;
+  daysRemaining: number | null;
+}
+export declare function ramadanCountdown(date?: Date | string): RamadanCountdown;
+export declare function compareHijri(a: HijriParts, b: HijriParts): -1 | 0 | 1;
+export interface HijriDiff {
+  days: number;
+  years: number;
+  months: number;
+  remainderDays: number;
+  totalMonths: number;
+}
+export declare function diffHijri(a: HijriParts, b: HijriParts): HijriDiff;
+export interface FormatHijriPartsOptions {
+  locale?: string;
+  digits?: "arabic" | "western";
+  suffix?: boolean | string;
+}
+export declare function formatHijriParts(
+  parts: HijriParts,
+  options?: FormatHijriPartsOptions,
+): string;
+export interface HijriCalendarDay extends HijriParts {
+  gregorian: string;
+  weekday: string;
+}
+export declare function hijriMonthCalendar(
+  year: number,
+  month: number,
+): HijriCalendarDay[];
+
+declare const shahr: {
   HIJRI_MONTHS_AR: typeof HIJRI_MONTHS_AR;
   HIJRI_MONTHS_EN: typeof HIJRI_MONTHS_EN;
   gregorianToHijri: typeof gregorianToHijri;
@@ -77,5 +115,10 @@ declare const hijriDateKit: {
   isValidHijriDate: typeof isValidHijriDate;
   hijriDayOfYear: typeof hijriDayOfYear;
   daysBetweenHijri: typeof daysBetweenHijri;
+  ramadanCountdown: typeof ramadanCountdown;
+  compareHijri: typeof compareHijri;
+  diffHijri: typeof diffHijri;
+  formatHijriParts: typeof formatHijriParts;
+  hijriMonthCalendar: typeof hijriMonthCalendar;
 };
-export default hijriDateKit;
+export default shahr;

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in hijri-date-kit!
+Thanks for your interest in shahr (formerly hijri-date-kit)!
 
 ## Development
 

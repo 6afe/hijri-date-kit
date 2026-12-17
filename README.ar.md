@@ -1,4 +1,10 @@
-# hijri-date-kit 🌙
+# 🌙 shahr
+
+> **shahr** (شهر — الشهر والقمر الذي يحدّده، والتقويم الهجري
+> قمري) هو الاسم الجديد لمكتبة **hijri-date-kit** — نفس المكتبة
+> باسم أوضح: ثبّت `shahr` بدل `hijri-date-kit` واستورد من
+> `"shahr"`. أمر `hijri-date-kit` القديم ما زال يعمل كاسم بديل
+> في سطر الأوامر.
 
 مكتبة جافاسكربت/تايب سكربت خفيفة بدون أي اعتماديات للتعامل مع
 التقويم الهجري: تحويل بين الميلادي والهجري، تنسيق عربي، مساعدات
@@ -12,28 +18,33 @@
 ## التثبيت
 
 ```bash
-npm install hijri-date-kit
+npm install shahr
 ```
 
 ## مثال
 
 ```js
-import { gregorianToHijri, formatHijri, daysUntilRamadan } from "hijri-date-kit";
+import { gregorianToHijri, formatHijri, daysUntilRamadan } from "shahr";
 
 gregorianToHijri(new Date("2026-12-16"));
 // { year: 1448, month: 7, day: 6, monthName: "رجب", ... }
 
 formatHijri(new Date("2026-12-16")); // "٦ رجب ١٤٤٨ هـ"
 daysUntilRamadan(); // كم يوم باقي على رمضان
+
+import { ramadanCountdown, diffHijri, formatHijriParts } from "shahr";
+ramadanCountdown(); // { inRamadan, daysUntil, startDate, endDate, ... }
+formatHijriParts({ year: 1448, month: 7, day: 6 }); // "٦ رجب ١٤٤٨ هـ"
 ```
 
 ## سطر الأوامر
 
 ```bash
-npx hijri-date-kit today
-npx hijri-date-kit convert 2026-12-16
-npx hijri-date-kit to-gregorian 1448-07-06
-npx hijri-date-kit ramadan
+npx shahr today
+npx shahr convert 2026-12-16
+npx shahr to-gregorian 1448-07-06
+npx shahr ramadan
+npx shahr diff 1448-07-06 1449-09-01
 ```
 
 التوثيق الكامل بالإنجليزية في [README.md](README.md). الرخصة MIT.

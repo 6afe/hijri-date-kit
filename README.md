@@ -1,4 +1,10 @@
-# hijri-date-kit 🌙
+# 🌙 shahr
+
+> **shahr** (شهر — "month", and the moon that marks it; the Hijri
+> calendar is a lunar calendar) is the new name of
+> **hijri-date-kit**. Same library, sharper name: install `shahr`
+> instead of `hijri-date-kit`, and import from `"shahr"`. The old
+> `hijri-date-kit` CLI command still works as an alias.
 
 Dependency-free Hijri (Islamic) calendar utilities for JavaScript and
 TypeScript: Gregorian ↔ Hijri conversion, Arabic formatting, Ramadan
@@ -15,7 +21,7 @@ ESM, Node ≥ 18, works in browsers too.
 ## Install
 
 ```bash
-npm install hijri-date-kit
+npm install shahr
 ```
 
 ## Usage
@@ -27,7 +33,7 @@ import {
   formatHijri,
   isRamadan,
   daysUntilRamadan,
-} from "hijri-date-kit";
+} from "shahr";
 
 gregorianToHijri(new Date("2026-12-16"));
 // { year: 1448, month: 7, day: 6, monthName: "رجب",
@@ -58,6 +64,11 @@ daysUntilRamadan(new Date()); // days until 1 Ramadan (0 during Ramadan)
 | `isRamadan(date)` | Whether the date is in Ramadan |
 | `daysUntilRamadan(date?)` | Days until next 1 Ramadan (approximate) |
 | `addHijriMonths(input, months)` | Add Hijri months to a `Date` or `{year, month, day}` |
+| `ramadanCountdown(date?)` | Detailed countdown: `{ inRamadan, daysUntil, hijriYear, startDate, endDate, monthLength, dayOfRamadan, daysRemaining }` |
+| `compareHijri(a, b)` | `-1` / `0` / `1` ordering of two Hijri dates |
+| `diffHijri(a, b)` | `{ days, years, months, remainderDays, totalMonths }` calendar difference |
+| `formatHijriParts(parts, options?)` | Format `{year, month, day}` directly: `"٦ رجب ١٤٤٨ هـ"` / `"6 Rajab 1448 AH"` |
+| `hijriMonthCalendar(year, month)` | Every day of a Hijri month with Gregorian ISO date + weekday, for calendar UIs |
 | `HIJRI_MONTHS_AR` / `HIJRI_MONTHS_EN` | Month name arrays |
 
 TypeScript types are included.
@@ -65,11 +76,14 @@ TypeScript types are included.
 ## CLI
 
 ```bash
-npx hijri-date-kit today
-npx hijri-date-kit convert 2026-12-16
-npx hijri-date-kit to-gregorian 1448-07-06
-npx hijri-date-kit ramadan
+npx shahr today
+npx shahr convert 2026-12-16
+npx shahr to-gregorian 1448-07-06
+npx shahr ramadan
+npx shahr diff 1448-07-06 1449-09-01
 ```
+
+The former `hijri-date-kit` command name is kept as an alias.
 
 ## Demo
 
@@ -86,11 +100,14 @@ npm test   # node --test, no dependencies to install
 
 [MIT](LICENSE)
 
-## What's new in 1.1.0
+## What's new in 1.2.0
 
-`gregorianToHijri(date, { calendar: "umalqura" })` uses the Umm al-Qura
-calendar (the official Saudi calendar, via `Intl`); the default stays
-the arithmetic civil calendar, and date arithmetic
-(`addHijriMonths`/`addHijriDays`) is civil — the two can differ by a
-day around month boundaries. Also new: `addHijriDays`,
-`isValidHijriDate`, `hijriDayOfYear`, `daysBetweenHijri`.
+**Renamed:** `hijri-date-kit` is now **shahr** (شهر, "month /
+moon"). Update your install/import to `shahr`; the `shahr` CLI is
+new, with `hijri-date-kit` kept as a command alias.
+
+New: `ramadanCountdown()` (start/end dates, day of Ramadan, days
+remaining), `diffHijri()` / `compareHijri()` calendar arithmetic,
+`formatHijriParts()` for formatting stored Hijri parts, and
+`hijriMonthCalendar()` for building calendar UIs. CLI: detailed
+`ramadan` output and a new `diff` command.

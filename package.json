@@ -1,12 +1,13 @@
 {
   "author": "Mohammed Alshehri (6afe)",
   "bin": {
-    "hijri-date-kit": "./bin/hijri-date-kit.js"
+    "hijri-date-kit": "./bin/hijri-date-kit.js",
+    "shahr": "./bin/hijri-date-kit.js"
   },
   "bugs": {
     "url": "https://github.com/6afe/hijri-date-kit/issues"
   },
-  "description": "Dependency-free Hijri (Islamic) calendar utilities for JavaScript and TypeScript: Gregorian <-> Hijri conversion, formatting, Ramadan helpers, month lengths, leap years, and a CLI.",
+  "description": "shahr — dependency-free Hijri (Islamic) calendar utilities for JavaScript and TypeScript: Gregorian <-> Hijri conversion, formatting, Ramadan countdown, date arithmetic, month calendars, leap years, and a CLI. Formerly hijri-date-kit.",
   "engines": {
     "node": ">=18"
   },
@@ -21,7 +22,8 @@
     "bin",
     "README.md",
     "README.ar.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "homepage": "https://github.com/6afe/hijri-date-kit#readme",
   "keywords": [
@@ -32,11 +34,14 @@
     "arabic",
     "calendar",
     "date",
-    "i18n"
+    "i18n",
+    "6afe",
+    "hijri-date-kit",
+    "shahr"
   ],
   "license": "MIT",
   "main": "./src/index.js",
-  "name": "hijri-date-kit",
+  "name": "shahr",
   "publishConfig": {
     "access": "public"
   },
@@ -47,7 +52,8 @@
   "scripts": {
     "test": "node --test"
   },
+  "sideEffects": false,
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

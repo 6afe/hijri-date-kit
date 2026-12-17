@@ -40,5 +40,5 @@ test("CLI --version", () => {
   const out = execFileSync(process.execPath,
     [new URL("../bin/hijri-date-kit.js", import.meta.url).pathname, "--version"],
     { encoding: "utf8" });
-  assert.equal(out.trim(), "1.1.0");
+  assert.equal(out.trim(), "1.2.0");
 });

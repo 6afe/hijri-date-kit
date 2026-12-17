@@ -1,5 +1,5 @@
 /**
- * hijri-date-kit
+ * shahr (formerly hijri-date-kit)
  * Dependency-free Hijri (Islamic) calendar utilities for JavaScript
  * and TypeScript: Gregorian <-> Hijri conversion, formatting, month
  * names, Ramadan helpers, and Hijri date arithmetic.
@@ -324,6 +324,156 @@ export function addHijriMonths(input, months) {
     : hijriToGregorian(year, month, day);
 }
 
+/**
+ * Detailed Ramadan countdown for a Gregorian date, based on the
+ * arithmetic (civil) calendar — an approximation of the announced
+ * dates. Returns:
+ * {
+ *   inRamadan,          // true when the date is inside Ramadan
+ *   daysUntil,          // days until 1 Ramadan (0 during Ramadan)
+ *   hijriYear,          // Hijri year of that Ramadan
+ *   startDate, endDate, // Gregorian Dates (UTC midnight) of 1 Ramadan
+ *                       // and of its last day
+ *   monthLength,        // 29 or 30
+ *   dayOfRamadan,       // 1..30 during Ramadan, otherwise null
+ *   daysRemaining,      // days after today until Ramadan ends
+ *                       // (0 on the last day), otherwise null
+ * }
+ */
+export function ramadanCountdown(date = new Date()) {
+  const value = toDate(date);
+  const hijri = gregorianToHijri(value);
+  const inRamadan = hijri.month === 9;
+  const hijriYear = inRamadan || hijri.month < 9 ? hijri.year : hijri.year + 1;
+  const startDate = hijriToGregorian(hijriYear, 9, 1);
+  const monthLength = hijriMonthLength(hijriYear, 9);
+  const endDate = new Date(startDate.getTime() + (monthLength - 1) * MS_PER_DAY);
+  const startOfDay = Date.UTC(
+    value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate(),
+  );
+  return {
+    inRamadan,
+    daysUntil: inRamadan
+      ? 0
+      : Math.round((startDate.getTime() - startOfDay) / MS_PER_DAY),
+    hijriYear,
+    startDate,
+    endDate,
+    monthLength,
+    dayOfRamadan: inRamadan ? hijri.day : null,
+    daysRemaining: inRamadan ? monthLength - hijri.day : null,
+  };
+}
+
+function assertParts(parts, name) {
+  if (!parts || typeof parts !== "object") {
+    throw new TypeError(`${name} must be { year, month, day }`);
+  }
+  assertHijriParts(parts.year, parts.month, parts.day);
+  return parts;
+}
+
+/**
+ * Compare two Hijri dates { year, month, day }.
+ * Returns -1 when a is before b, 0 when equal, 1 when a is after b.
+ */
+export function compareHijri(a, b) {
+  const days = daysBetweenHijri(assertParts(a, "a"), assertParts(b, "b"));
+  return days === 0 ? 0 : days > 0 ? -1 : 1;
+}
+
+/**
+ * Calendar difference from Hijri date `a` to Hijri date `b`:
+ * { days, years, months, remainderDays, totalMonths }
+ * `days` is the signed total (same as daysBetweenHijri); the rest is
+ * the whole-month breakdown, so addHijriMonths(a, totalMonths) plus
+ * remainderDays lands exactly on b. All fields share the sign of the
+ * difference (negative when b is before a). Month-end clamping
+ * follows addHijriMonths, e.g. 30 Muharram -> 29 Safar is 1 month.
+ */
+export function diffHijri(a, b) {
+  assertParts(a, "a");
+  assertParts(b, "b");
+  const days = daysBetweenHijri(a, b);
+  if (days === 0) {
+    return { days: 0, years: 0, months: 0, remainderDays: 0, totalMonths: 0 };
+  }
+  const sign = days > 0 ? 1 : -1;
+  let totalMonths = (b.year - a.year) * 12 + (b.month - a.month);
+  // Whole months in the a -> b direction, never overshooting b, so
+  // addHijriMonths(a, totalMonths) + remainderDays lands exactly
+  // on b in both directions (month lengths differ, so simply
+  // negating the forward breakdown would not round-trip).
+  while (compareHijri(addHijriMonths(a, totalMonths), b) === sign) {
+    totalMonths -= sign;
+  }
+  while (compareHijri(addHijriMonths(a, totalMonths + sign), b) !== sign) {
+    totalMonths += sign;
+  }
+  const remainderDays = daysBetweenHijri(addHijriMonths(a, totalMonths), b);
+  const years = Math.trunc(totalMonths / 12);
+  return {
+    days,
+    years,
+    months: totalMonths - years * 12,
+    remainderDays,
+    totalMonths,
+  };
+}
+
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/**
+ * Format Hijri parts { year, month, day } without going through a
+ * Gregorian Date — handy for values you already store as Hijri.
+ *   formatHijriParts({ year: 1448, month: 7, day: 6 })
+ *     -> "٦ رجب ١٤٤٨ هـ"
+ *   formatHijriParts(parts, { locale: "en" }) -> "6 Rajab 1448 AH"
+ * Options: locale ("ar" default, anything else = English month
+ * names), digits ("arabic" | "western"; defaults to arabic for
+ * Arabic, western otherwise), suffix (true default, false to omit
+ * "هـ"/"AH", or a custom string).
+ */
+export function formatHijriParts(parts, options = {}) {
+  assertParts(parts, "parts");
+  const arabic = String(options.locale ?? "ar").toLowerCase().startsWith("ar");
+  const digits = options.digits ?? (arabic ? "arabic" : "western");
+  if (digits !== "arabic" && digits !== "western") {
+    throw new TypeError('digits must be "arabic" or "western"');
+  }
+  const num = (n) =>
+    digits === "arabic"
+      ? String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)])
+      : String(n);
+  const suffix =
+    options.suffix === false ? ""
+    : typeof options.suffix === "string" ? ` ${options.suffix}`
+    : arabic ? " هـ" : " AH";
+  return `${num(parts.day)} ${hijriMonthName(parts.month, arabic ? "ar" : "en")} ${num(parts.year)}${suffix}`;
+}
+
+/**
+ * Every day of a Hijri month, for building calendar UIs:
+ * [{ year, month, day, gregorian, weekday }, ...] where `gregorian`
+ * is the ISO date string ("2026-12-16") and `weekday` the English
+ * weekday name. Length is 29 or 30 depending on the month.
+ */
+export function hijriMonthCalendar(year, month) {
+  const length = hijriMonthLength(year, month);
+  const days = [];
+  for (let day = 1; day <= length; day++) {
+    const gregorian = hijriToGregorian(year, month, day);
+    days.push({
+      year,
+      month,
+      day,
+      gregorian: gregorian.toISOString().slice(0, 10),
+      weekday: gregorianToHijri(gregorian).weekday,
+    });
+  }
+  return days;
+}
+
 export default {
   HIJRI_MONTHS_AR,
   HIJRI_MONTHS_EN,
@@ -344,4 +494,9 @@ export default {
   isValidHijriDate,
   hijriDayOfYear,
   daysBetweenHijri,
+  ramadanCountdown,
+  compareHijri,
+  diffHijri,
+  formatHijriParts,
+  hijriMonthCalendar,
 };

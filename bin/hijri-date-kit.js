@@ -1,25 +1,25 @@
 #!/usr/bin/env node
 /**
- * hijri-date-kit CLI
+ * shahr CLI
  *
- *   hijri-date-kit today
- *   hijri-date-kit convert 2026-12-16
- *   hijri-date-kit to-gregorian 1448-07-06
- *   hijri-date-kit ramadan
+ *   shahr today
+ *   shahr convert 2026-12-16
+ *   shahr to-gregorian 1448-07-06
+ *   shahr ramadan
  */
 import {
   gregorianToHijri,
   hijriToGregorian,
   formatHijri,
   parseHijri,
-  isRamadan,
-  daysUntilRamadan,
+  ramadanCountdown,
+  diffHijri,
   toHijriISO,
 } from "../src/index.js";
 
 const [command, arg] = process.argv.slice(2);
 if (command === "--version" || command === "-v") {
-  console.log("1.1.0");
+  console.log("1.2.0");
   process.exit(0);
 }
 
@@ -42,7 +42,7 @@ switch (command) {
     break;
 
   case "convert": {
-    if (!arg) fail("Usage: hijri-date-kit convert <YYYY-MM-DD>");
+    if (!arg) fail("Usage: shahr convert <YYYY-MM-DD>");
     const date = new Date(`${arg}T00:00:00Z`);
     if (Number.isNaN(date.getTime())) fail(`Invalid date: ${arg}`);
     describe(date);
@@ -50,7 +50,7 @@ switch (command) {
   }
 
   case "to-gregorian": {
-    if (!arg) fail("Usage: hijri-date-kit to-gregorian <1448-07-06>");
+    if (!arg) fail("Usage: shahr to-gregorian <1448-07-06>");
     const parts = parseHijri(arg);
     if (!parts) fail(`Invalid Hijri date: ${arg}`);
     const date = hijriToGregorian(parts.year, parts.month, parts.day);
@@ -61,28 +61,47 @@ switch (command) {
   case "ramadan": {
     const date = arg ? new Date(`${arg}T00:00:00Z`) : localToday();
     if (Number.isNaN(date.getTime())) fail(`Invalid date: ${arg}`);
-    if (isRamadan(date)) {
-      console.log("Ramadan Mubarak! 🌙 It is Ramadan now (arithmetic calendar).");
-    } else {
-      const days = daysUntilRamadan(date);
-      const start = new Date(date.getTime() + days * 86_400_000);
+    const c = ramadanCountdown(date);
+    if (c.inRamadan) {
       console.log(
-        `${days} day(s) until Ramadan — starts around ` +
-          `${start.toISOString().slice(0, 10)} (${formatHijri(start)}), ` +
-          `arithmetic calendar.`,
+        `Ramadan Mubarak! 🌙 Day ${c.dayOfRamadan} of ${c.monthLength} ` +
+          `(${c.hijriYear} AH, arithmetic calendar); ` +
+          `${c.daysRemaining} day(s) remaining, ends around ` +
+          `${c.endDate.toISOString().slice(0, 10)}.`,
+      );
+    } else {
+      console.log(
+        `${c.daysUntil} day(s) until Ramadan ${c.hijriYear} AH — starts around ` +
+          `${c.startDate.toISOString().slice(0, 10)} (${formatHijri(c.startDate)}), ` +
+          `ends around ${c.endDate.toISOString().slice(0, 10)}, arithmetic calendar.`,
       );
     }
     break;
   }
 
+  case "diff": {
+    const a = parseHijri(arg ?? "");
+    const b = parseHijri(process.argv[4] ?? "");
+    if (!a || !b) fail("Usage: shahr diff <1448-07-06> <1449-09-01>");
+    const d = diffHijri(a, b);
+    console.log(
+      `${d.days} day(s) = ${d.years} year(s), ${d.months} month(s), ` +
+        `${d.remainderDays} day(s)`,
+    );
+    break;
+  }
+
   default:
-    console.log(`hijri-date-kit — Hijri calendar utilities
+    console.log(`shahr — Hijri calendar utilities
 
 Usage:
-  hijri-date-kit today                    Today's Hijri date
-  hijri-date-kit convert <YYYY-MM-DD>     Gregorian -> Hijri
-  hijri-date-kit to-gregorian <1448-07-06>  Hijri -> Gregorian
-  hijri-date-kit ramadan [YYYY-MM-DD]     Days until Ramadan`);
+  shahr today                    Today's Hijri date
+  shahr convert <YYYY-MM-DD>     Gregorian -> Hijri
+  shahr to-gregorian <1448-07-06>  Hijri -> Gregorian
+  shahr ramadan [YYYY-MM-DD]     Ramadan countdown (detailed)
+  shahr diff <hijri> <hijri>     Difference between two Hijri dates
+
+Formerly hijri-date-kit; the old command name still works as an alias.`);
     if (command && command !== "--help" && command !== "-h" && command !== "help") process.exit(1);
 }
 
