@@ -18,6 +18,10 @@ import {
 } from "../src/index.js";
 
 const [command, arg] = process.argv.slice(2);
+if (command === "--version" || command === "-v") {
+  console.log("1.1.0");
+  process.exit(0);
+}
 
 function describe(date) {
   const h = gregorianToHijri(date);
@@ -79,7 +83,7 @@ Usage:
   hijri-date-kit convert <YYYY-MM-DD>     Gregorian -> Hijri
   hijri-date-kit to-gregorian <1448-07-06>  Hijri -> Gregorian
   hijri-date-kit ramadan [YYYY-MM-DD]     Days until Ramadan`);
-    if (command && command !== "--help" && command !== "-h") process.exit(1);
+    if (command && command !== "--help" && command !== "-h" && command !== "help") process.exit(1);
 }
 
 function fail(message) {

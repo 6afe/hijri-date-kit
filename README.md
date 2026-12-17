@@ -85,3 +85,12 @@ npm test   # node --test, no dependencies to install
 ## License
 
 [MIT](LICENSE)
+
+## What's new in 1.1.0
+
+`gregorianToHijri(date, { calendar: "umalqura" })` uses the Umm al-Qura
+calendar (the official Saudi calendar, via `Intl`); the default stays
+the arithmetic civil calendar, and date arithmetic
+(`addHijriMonths`/`addHijriDays`) is civil — the two can differ by a
+day around month boundaries. Also new: `addHijriDays`,
+`isValidHijriDate`, `hijriDayOfYear`, `daysBetweenHijri`.

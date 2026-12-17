@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- `gregorianToHijri` / `toHijriISO` / `isRamadan` accept
+  `{ calendar: "umalqura" }` for the Umm al-Qura calendar (via Intl);
+  arithmetic helpers remain on the civil calendar (documented).
+- New: `addHijriDays`, `isValidHijriDate`, `hijriDayOfYear`,
+  `daysBetweenHijri`.
+- CLI: `--version` flag.
+
 ## 1.0.0
 
 - Initial release.

@@ -92,25 +92,44 @@ export function hijriMonthName(month, locale = "ar") {
     : HIJRI_MONTHS_EN[month - 1];
 }
 
-const partsFormatter = new Intl.DateTimeFormat("en-u-ca-islamic-civil-nu-latn", {
-  day: "numeric",
-  month: "numeric",
-  year: "numeric",
-  weekday: "long",
-  timeZone: "UTC",
-});
+const partsFormatters = {
+  civil: new Intl.DateTimeFormat("en-u-ca-islamic-civil-nu-latn", {
+    day: "numeric", month: "numeric", year: "numeric",
+    weekday: "long", timeZone: "UTC",
+  }),
+  umalqura: new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
+    day: "numeric", month: "numeric", year: "numeric",
+    weekday: "long", timeZone: "UTC",
+  }),
+};
+
+function calendarOf(options) {
+  const calendar = options?.calendar ?? "civil";
+  if (calendar !== "civil" && calendar !== "umalqura") {
+    throw new TypeError('calendar must be "civil" or "umalqura"');
+  }
+  return calendar;
+}
 
 /**
  * Convert a Gregorian date to its Hijri (arithmetic/civil) date.
  * The conversion is based on the date's UTC calendar day.
  *
+ * options.calendar: "civil" (default, arithmetic) or "umalqura"
+ * (the Umm al-Qura calendar used officially in Saudi Arabia, via
+ * Intl — availability/range depends on the runtime's ICU data).
+ * Note hijriToGregorian/addHijriMonths arithmetic stays civil, so
+ * mixing calendars can differ by a day around month boundaries.
+ *
  * @returns {{year:number, month:number, day:number,
  *            monthName:string, monthNameEn:string, weekday:string}}
  */
-export function gregorianToHijri(date) {
+export function gregorianToHijri(date, options = {}) {
   const value = toDate(date);
   const parts = Object.fromEntries(
-    partsFormatter.formatToParts(value).map((p) => [p.type, p.value]),
+    partsFormatters[calendarOf(options)]
+      .formatToParts(value)
+      .map((p) => [p.type, p.value]),
   );
   const year = Number(parts.year);
   const month = Number(parts.month);
@@ -171,8 +190,8 @@ export function formatHijri(date, locale = "ar-SA", options = {}) {
 }
 
 /** ISO-style Hijri date string, e.g. "1448-07-06". */
-export function toHijriISO(date) {
-  const { year, month, day } = gregorianToHijri(date);
+export function toHijriISO(date, options = {}) {
+  const { year, month, day } = gregorianToHijri(date, options);
   const pad = (n) => String(n).padStart(2, "0");
   return `${year}-${pad(month)}-${pad(day)}`;
 }
@@ -201,8 +220,66 @@ export function parseHijri(text) {
 }
 
 /** True when the Gregorian date falls in Ramadan. */
-export function isRamadan(date) {
-  return gregorianToHijri(date).month === 9;
+export function isRamadan(date, options = {}) {
+  return gregorianToHijri(date, options).month === 9;
+}
+
+/** True when {year, month, day} is a real date in the civil calendar. */
+export function isValidHijriDate(year, month, day) {
+  try {
+    assertHijriParts(year, month, day);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Add (or subtract) whole days. Date/string input returns a Gregorian
+ * Date; {year, month, day} input returns Hijri parts. Month/year
+ * boundaries (including 29/30-day months) are handled exactly.
+ */
+export function addHijriDays(input, days) {
+  if (!Number.isInteger(days)) throw new TypeError("days must be an integer");
+  const isObjectInput =
+    input !== null && typeof input === "object" && !(input instanceof Date);
+  const start = isObjectInput ? input : gregorianToHijri(input);
+  assertHijriParts(start.year, start.month, start.day);
+  const gregorian = new Date(
+    hijriToGregorian(start.year, start.month, start.day).getTime() +
+      days * MS_PER_DAY,
+  );
+  if (isObjectInput) {
+    const { year, month, day } = gregorianToHijri(gregorian);
+    if (year < 1) throw new RangeError("resulting Hijri year must be >= 1");
+    return { year, month, day };
+  }
+  return gregorian;
+}
+
+/** Day number within the Hijri year (1 = 1 Muharram). */
+export function hijriDayOfYear(year, month, day) {
+  assertHijriParts(year, month, day);
+  let total = day;
+  for (let m = 1; m < month; m++) total += hijriMonthLength(year, m);
+  return total;
+}
+
+/**
+ * Signed whole days from Hijri date `a` to Hijri date `b`
+ * (positive when b is after a). Accepts {year, month, day} parts.
+ */
+export function daysBetweenHijri(a, b) {
+  for (const [name, p] of [["a", a], ["b", b]]) {
+    if (!p || typeof p !== "object") {
+      throw new TypeError(`${name} must be { year, month, day }`);
+    }
+    assertHijriParts(p.year, p.month, p.day);
+  }
+  return Math.round(
+    (hijriToGregorian(b.year, b.month, b.day) -
+      hijriToGregorian(a.year, a.month, a.day)) / MS_PER_DAY,
+  );
 }
 
 /**
@@ -263,4 +340,8 @@ export default {
   isRamadan,
   daysUntilRamadan,
   addHijriMonths,
+  addHijriDays,
+  isValidHijriDate,
+  hijriDayOfYear,
+  daysBetweenHijri,
 };

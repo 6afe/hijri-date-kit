@@ -16,7 +16,14 @@ export interface HijriParts {
 export declare const HIJRI_MONTHS_AR: string[];
 export declare const HIJRI_MONTHS_EN: string[];
 
-export declare function gregorianToHijri(date: Date | string): HijriDate;
+export interface HijriOptions {
+  /** "civil" (default, arithmetic) or "umalqura" (Umm al-Qura, via Intl). */
+  calendar?: "civil" | "umalqura";
+}
+export declare function gregorianToHijri(
+  date: Date | string,
+  options?: HijriOptions,
+): HijriDate;
 export declare function todayHijri(now?: Date): HijriDate;
 export declare function hijriToGregorian(
   year: number,
@@ -28,13 +35,18 @@ export declare function formatHijri(
   locale?: string,
   options?: Intl.DateTimeFormatOptions,
 ): string;
-export declare function toHijriISO(date: Date | string): string;
+export declare function toHijriISO(date: Date | string, options?: HijriOptions): string;
 export declare function parseHijri(text: string): HijriParts | null;
 export declare function hijriMonthName(month: number, locale?: string): string;
 export declare function hijriMonthLength(year: number, month: number): number;
 export declare function hijriYearLength(year: number): number;
 export declare function isHijriLeapYear(year: number): boolean;
-export declare function isRamadan(date: Date | string): boolean;
+export declare function isRamadan(date: Date | string, options?: HijriOptions): boolean;
+export declare function isValidHijriDate(year: number, month: number, day: number): boolean;
+export declare function addHijriDays(input: Date | string, days: number): Date;
+export declare function addHijriDays(input: HijriParts, days: number): HijriParts;
+export declare function hijriDayOfYear(year: number, month: number, day: number): number;
+export declare function daysBetweenHijri(a: HijriParts, b: HijriParts): number;
 export declare function daysUntilRamadan(date?: Date | string): number;
 export declare function addHijriMonths(
   input: Date | string,
@@ -61,5 +73,9 @@ declare const hijriDateKit: {
   isRamadan: typeof isRamadan;
   daysUntilRamadan: typeof daysUntilRamadan;
   addHijriMonths: typeof addHijriMonths;
+  addHijriDays: typeof addHijriDays;
+  isValidHijriDate: typeof isValidHijriDate;
+  hijriDayOfYear: typeof hijriDayOfYear;
+  daysBetweenHijri: typeof daysBetweenHijri;
 };
 export default hijriDateKit;
