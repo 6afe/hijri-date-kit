@@ -2,8 +2,8 @@
 
 > **shahr** (شهر — "month", and the moon that marks it; the Hijri
 > calendar is a lunar calendar) is the new name of
-> **hijri-date-kit**. Same library, sharper name: install `shahr`
-> instead of `hijri-date-kit`, and import from `"shahr"`. The old
+> **hijri-date-kit**. Same library, sharper name: install `@6afe/shahr`
+> instead of `hijri-date-kit`, and import from `"@6afe/shahr"`. The old
 > `hijri-date-kit` CLI command still works as an alias.
 
 Dependency-free Hijri (Islamic) calendar utilities for JavaScript and
@@ -21,7 +21,7 @@ ESM, Node ≥ 18, works in browsers too.
 ## Install
 
 ```bash
-npm install shahr
+npm install @6afe/shahr
 ```
 
 ## Usage
@@ -33,7 +33,7 @@ import {
   formatHijri,
   isRamadan,
   daysUntilRamadan,
-} from "shahr";
+} from "@6afe/shahr";
 
 gregorianToHijri(new Date("2026-12-16"));
 // { year: 1448, month: 7, day: 6, monthName: "رجب",
@@ -76,11 +76,11 @@ TypeScript types are included.
 ## CLI
 
 ```bash
-npx shahr today
-npx shahr convert 2026-12-16
-npx shahr to-gregorian 1448-07-06
-npx shahr ramadan
-npx shahr diff 1448-07-06 1449-09-01
+npx @6afe/shahr today
+npx @6afe/shahr convert 2026-12-16
+npx @6afe/shahr to-gregorian 1448-07-06
+npx @6afe/shahr ramadan
+npx @6afe/shahr diff 1448-07-06 1449-09-01
 ```
 
 The former `hijri-date-kit` command name is kept as an alias.
@@ -103,7 +103,7 @@ npm test   # node --test, no dependencies to install
 ## What's new in 1.2.0
 
 **Renamed:** `hijri-date-kit` is now **shahr** (شهر, "month /
-moon"). Update your install/import to `shahr`; the `shahr` CLI is
+moon"). Update your install/import to `@6afe/shahr`; the `shahr` CLI is
 new, with `hijri-date-kit` kept as a command alias.
 
 New: `ramadanCountdown()` (start/end dates, day of Ramadan, days

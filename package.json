@@ -7,7 +7,7 @@
   "bugs": {
     "url": "https://github.com/6afe/hijri-date-kit/issues"
   },
-  "description": "shahr — dependency-free Hijri (Islamic) calendar utilities for JavaScript and TypeScript: Gregorian <-> Hijri conversion, formatting, Ramadan countdown, date arithmetic, month calendars, leap years, and a CLI. Formerly hijri-date-kit.",
+  "description": "shahr \u2014 dependency-free Hijri (Islamic) calendar utilities for JavaScript and TypeScript: Gregorian <-> Hijri conversion, formatting, Ramadan countdown, date arithmetic, month calendars, leap years, and a CLI. Formerly hijri-date-kit.",
   "engines": {
     "node": ">=18"
   },
@@ -41,7 +41,7 @@
   ],
   "license": "MIT",
   "main": "./src/index.js",
-  "name": "shahr",
+  "name": "@6afe/shahr",
   "publishConfig": {
     "access": "public"
   },
@@ -55,5 +55,5 @@
   "sideEffects": false,
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "1.2.0"
+  "version": "1.2.1"
 }
