@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0
+
+- New: `hijriEvents(year, options?)`, `hijriEventsOn(date)` and
+  `nextHijriEvent(date?)` — Islamic New Year, Ashura, Mawlid,
+  Isra and Mi'raj, mid-Sha'ban, start of Ramadan, Laylat al-Qadr
+  (traditional 27th), Eid al-Fitr, Arafah and Eid al-Adha with Gregorian
+  dates. Dates are arithmetic (civil) by default; actual observance can
+  differ by a day, so confirm with the official announcement.
+- `hijriToGregorian`, `hijriMonthCalendar` and the new
+  `hijriMonthLengthIn` accept `{ calendar: "umalqura" }` (via Intl), so
+  Umm al-Qura dates convert both ways. Default behaviour is unchanged.
+- `parseHijri` also reads written dates: `"6 رجب 1448"`,
+  `"٦ رجب ١٤٤٨ هـ"`, `"6 Rajab 1448 AH"`. Numeric input behaves as before.
+- CLI: new `events [hijri-year]` command; `--version` now reads
+  `package.json` (it printed 1.2.0 on 1.2.1).
+- Tests: CLI tests build the script path with `fileURLToPath`, so the suite
+  passes on Windows (5 tests failed there before). 59 -> 69 tests.
+
 ## 1.2.1
 
 - Published as `@6afe/shahr` (npm blocked the unscoped name for similarity).

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   gregorianToHijri,
   hijriToGregorian,
@@ -230,7 +231,7 @@ test("addHijriMonths on a Date returns a Date", () => {
 });
 
 // --- CLI ---
-const cli = new URL("../bin/hijri-date-kit.js", import.meta.url).pathname;
+const cli = fileURLToPath(new URL("../bin/hijri-date-kit.js", import.meta.url));
 const run = (...args) => execFileSync("node", [cli, ...args], { encoding: "utf8" });
 
 test("CLI convert", () => {

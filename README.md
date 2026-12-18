@@ -53,10 +53,10 @@ daysUntilRamadan(new Date()); // days until 1 Ramadan (0 during Ramadan)
 | --- | --- |
 | `gregorianToHijri(date)` | Gregorian → `{ year, month, day, monthName, monthNameEn, weekday }` |
 | `todayHijri()` | Today's Hijri date |
-| `hijriToGregorian(year, month, day)` | Hijri → Gregorian `Date` (UTC), validated |
+| `hijriToGregorian(year, month, day, options?)` | Hijri → Gregorian `Date` (UTC), validated; `{ calendar: "umalqura" }` for Umm al-Qura |
 | `formatHijri(date, locale?, options?)` | Localized Hijri string, Arabic by default |
 | `toHijriISO(date)` | `"1448-07-06"` |
-| `parseHijri("1448-07-06")` | Parse Hijri date string (Arabic digits OK), `null` if invalid |
+| `parseHijri(text)` | Parse `"1448-07-06"` or `"6 رجب 1448"` / `"6 Rajab 1448 AH"` (Arabic digits OK), `null` if invalid |
 | `hijriMonthName(month, locale?)` | محرم … ذو الحجة / Muharram … Dhu al-Hijjah |
 | `hijriMonthLength(year, month)` | 29 or 30 |
 | `hijriYearLength(year)` | 354 or 355 |
@@ -68,7 +68,10 @@ daysUntilRamadan(new Date()); // days until 1 Ramadan (0 during Ramadan)
 | `compareHijri(a, b)` | `-1` / `0` / `1` ordering of two Hijri dates |
 | `diffHijri(a, b)` | `{ days, years, months, remainderDays, totalMonths }` calendar difference |
 | `formatHijriParts(parts, options?)` | Format `{year, month, day}` directly: `"٦ رجب ١٤٤٨ هـ"` / `"6 Rajab 1448 AH"` |
-| `hijriMonthCalendar(year, month)` | Every day of a Hijri month with Gregorian ISO date + weekday, for calendar UIs |
+| `hijriMonthCalendar(year, month, options?)` | Every day of a Hijri month with Gregorian ISO date + weekday, for calendar UIs (civil or `umalqura`) |
+| `hijriMonthLengthIn(year, month, options?)` | Month length (29/30) in the civil or Umm al-Qura calendar |
+| `hijriEvents(year, options?)` | Islamic New Year, Ashura, Mawlid, Isra and Mi'raj, Ramadan start, Laylat al-Qadr, both Eids, Arafah — with Gregorian dates |
+| `hijriEventsOn(date)` / `nextHijriEvent(date?)` | Occasions on a date / the next occasion and `daysUntil` |
 | `HIJRI_MONTHS_AR` / `HIJRI_MONTHS_EN` | Month name arrays |
 
 TypeScript types are included.
@@ -99,6 +102,18 @@ npm test   # node --test, no dependencies to install
 ## License
 
 [MIT](LICENSE)
+
+## What's new in 1.3.0
+
+`hijriEvents()` / `hijriEventsOn()` / `nextHijriEvent()` for Eid, Ramadan,
+Arafah and other occasions; Umm al-Qura support for `hijriToGregorian`,
+`hijriMonthCalendar` and `hijriMonthLengthIn`; `parseHijri` reads
+written dates in Arabic or English; CLI `events` command.
+
+> Dates come from the arithmetic calendar unless you pass
+> `{ calendar: "umalqura" }`, and either can differ by a day from the
+> officially announced date. Always confirm Eid and Ramadan with the
+> relevant authority.
 
 ## What's new in 1.2.0
 

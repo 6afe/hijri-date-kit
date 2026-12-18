@@ -13,13 +13,16 @@ import {
   formatHijri,
   parseHijri,
   ramadanCountdown,
+  hijriEvents,
+  nextHijriEvent,
   diffHijri,
   toHijriISO,
 } from "../src/index.js";
+import { readFileSync } from "node:fs";
 
 const [command, arg] = process.argv.slice(2);
 if (command === "--version" || command === "-v") {
-  console.log("1.2.0");
+  console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   process.exit(0);
 }
 
@@ -79,6 +82,21 @@ switch (command) {
     break;
   }
 
+  case "events": {
+    const year = arg ? Number(arg) : null;
+    if (arg && !Number.isInteger(year)) fail("Usage: shahr events [hijri-year]");
+    if (year) {
+      for (const e of hijriEvents(year)) {
+        console.log(`${e.gregorian}  ${e.year}-${String(e.month).padStart(2, "0")}-${String(e.day).padStart(2, "0")}  ${e.nameEn} (${e.nameAr})`);
+      }
+    } else {
+      const e = nextHijriEvent(localToday());
+      console.log(`${e.nameEn} (${e.nameAr}) — ${e.gregorian}, in ${e.daysUntil} day(s)`);
+    }
+    console.log("Civil-calendar dates; confirm observance with the official announcement.");
+    break;
+  }
+
   case "diff": {
     const a = parseHijri(arg ?? "");
     const b = parseHijri(process.argv[4] ?? "");
@@ -100,6 +118,7 @@ Usage:
   shahr to-gregorian <1448-07-06>  Hijri -> Gregorian
   shahr ramadan [YYYY-MM-DD]     Ramadan countdown (detailed)
   shahr diff <hijri> <hijri>     Difference between two Hijri dates
+  shahr events [hijri-year]      Next occasion, or all occasions of a year
 
 Formerly hijri-date-kit; the old command name still works as an alias.`);
     if (command && command !== "--help" && command !== "-h" && command !== "help") process.exit(1);

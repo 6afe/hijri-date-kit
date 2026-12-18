@@ -29,6 +29,7 @@ export declare function hijriToGregorian(
   year: number,
   month: number,
   day: number,
+  options?: HijriOptions,
 ): Date;
 export declare function formatHijri(
   date: Date | string,
@@ -93,7 +94,30 @@ export interface HijriCalendarDay extends HijriParts {
 export declare function hijriMonthCalendar(
   year: number,
   month: number,
+  options?: HijriOptions,
 ): HijriCalendarDay[];
+export declare function hijriMonthLengthIn(
+  year: number,
+  month: number,
+  options?: HijriOptions,
+): number;
+
+export interface HijriEvent extends HijriParts {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  /** ISO date, e.g. "2027-02-08". */
+  gregorian: string;
+}
+export declare function hijriEvents(year: number, options?: HijriOptions): HijriEvent[];
+export declare function hijriEventsOn(
+  date: Date | string,
+  options?: HijriOptions,
+): HijriEvent[];
+export declare function nextHijriEvent(
+  date?: Date | string,
+  options?: HijriOptions,
+): HijriEvent & { daysUntil: number };
 
 declare const shahr: {
   HIJRI_MONTHS_AR: typeof HIJRI_MONTHS_AR;
@@ -120,5 +144,9 @@ declare const shahr: {
   diffHijri: typeof diffHijri;
   formatHijriParts: typeof formatHijriParts;
   hijriMonthCalendar: typeof hijriMonthCalendar;
+  hijriMonthLengthIn: typeof hijriMonthLengthIn;
+  hijriEvents: typeof hijriEvents;
+  hijriEventsOn: typeof hijriEventsOn;
+  nextHijriEvent: typeof nextHijriEvent;
 };
 export default shahr;

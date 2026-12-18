@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import {
   gregorianToHijri, addHijriDays, isValidHijriDate,
   hijriDayOfYear, daysBetweenHijri, hijriYearLength,
@@ -38,7 +40,7 @@ test("isValidHijriDate / hijriDayOfYear / daysBetweenHijri", () => {
 
 test("CLI --version", () => {
   const out = execFileSync(process.execPath,
-    [new URL("../bin/hijri-date-kit.js", import.meta.url).pathname, "--version"],
+    [fileURLToPath(new URL("../bin/hijri-date-kit.js", import.meta.url)), "--version"],
     { encoding: "utf8" });
-  assert.equal(out.trim(), "1.2.0");
+  assert.equal(out.trim(), JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
 });

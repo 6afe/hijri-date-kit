@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   ramadanCountdown, compareHijri, diffHijri, formatHijriParts,
   hijriMonthCalendar, addHijriMonths, addHijriDays, daysUntilRamadan,
@@ -96,7 +97,7 @@ test("hijriMonthCalendar lists every day of the month", () => {
 });
 
 test("CLI diff and detailed ramadan", () => {
-  const bin = new URL("../bin/hijri-date-kit.js", import.meta.url).pathname;
+  const bin = fileURLToPath(new URL("../bin/hijri-date-kit.js", import.meta.url));
   const diff = execFileSync(process.execPath,
     [bin, "diff", "1448-07-06", "1449-09-01"], { encoding: "utf8" });
   assert.match(diff, /408 day\(s\) = 1 year\(s\), 1 month\(s\), 24 day\(s\)/);

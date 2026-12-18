@@ -152,13 +152,7 @@ export function todayHijri(now = new Date()) {
   );
 }
 
-/**
- * Convert a Hijri date to the Gregorian Date (UTC midnight) using the
- * arithmetic (civil) Islamic calendar algorithm. May differ by a day
- * from sighting-based calendars.
- */
-export function hijriToGregorian(year, month, day) {
-  assertHijriParts(year, month, day);
+function civilToGregorian(year, month, day) {
   const jd =
     day +
     Math.ceil(29.5 * (month - 1)) +
@@ -167,6 +161,46 @@ export function hijriToGregorian(year, month, day) {
     ISLAMIC_EPOCH_JD -
     1;
   return new Date((jd - JD_UNIX_EPOCH) * MS_PER_DAY);
+}
+
+// Umm al-Qura has no closed formula: it is table-driven inside ICU. The
+// civil date is always within a couple of days, so scan around it and
+// match on Intl's own forward conversion.
+function umalquraToGregorian(year, month, day) {
+  if (!Number.isInteger(year) || year < 1) {
+    throw new RangeError("year must be a positive integer (AH)");
+  }
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    throw new RangeError("month must be an integer between 1 and 12");
+  }
+  if (!Number.isInteger(day) || day < 1 || day > 30) {
+    throw new RangeError("day must be an integer between 1 and 30");
+  }
+  const guess = civilToGregorian(year, month, Math.min(day, 29)).getTime();
+  for (let offset = -3; offset <= 4; offset++) {
+    const candidate = new Date(guess + offset * MS_PER_DAY);
+    const h = gregorianToHijri(candidate, { calendar: "umalqura" });
+    if (h.year === year && h.month === month && h.day === day) return candidate;
+  }
+  throw new RangeError(
+    `${year}-${month}-${day} does not exist in the Umm al-Qura calendar`,
+  );
+}
+
+/**
+ * Convert a Hijri date to the Gregorian Date (UTC midnight). By default
+ * this uses the arithmetic (civil) Islamic calendar algorithm, which may
+ * differ by a day from sighting-based calendars. Pass
+ * { calendar: "umalqura" } for the Umm al-Qura calendar (via Intl; the
+ * runtime's ICU data decides which years are covered). A day that does
+ * not exist in that calendar throws a RangeError.
+ */
+export function hijriToGregorian(year, month, day, options = {}) {
+  if (calendarOf(options) === "umalqura") {
+    return umalquraToGregorian(year, month, day);
+  }
+  assertHijriParts(year, month, day);
+  return civilToGregorian(year, month, day);
 }
 
 /**
@@ -196,9 +230,45 @@ export function toHijriISO(date, options = {}) {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
+// Normalise month names for lookup: drop diacritics/tatweel/spaces and
+// unify alef, ya and ta marbuta variants; Latin names lose punctuation.
+function nameKey(text) {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[^a-z\u0621-\u064A]/g, "");
+}
+const MONTH_LOOKUP = (() => {
+  const map = new Map();
+  const add = (name, i) => map.set(nameKey(name), i + 1);
+  HIJRI_MONTHS_AR.forEach(add);
+  HIJRI_MONTHS_EN.forEach(add);
+  // Common spellings that differ from the canonical lists.
+  const extra = {
+    1: ["muharram", "moharram"],
+    3: ["rabi 1", "rabi i", "rabiulawwal", "rabialawwal", "ربيع اول", "ربيع الاول"],
+    4: ["rabi 2", "rabi ii", "rabiulthani", "rabiulakhir", "rabialakhir", "ربيع ثاني", "ربيع الثاني"],
+    5: ["jumada 1", "jumada i", "jumadaalula", "جمادى اولى", "جمادى الاولى"],
+    6: ["jumada 2", "jumada ii", "jumadaalakhira", "جمادى ثانيه", "جمادى الثانيه", "جمادى الاخره"],
+    8: ["shaaban", "shaban"],
+    11: ["dhulqadah", "dhulqida", "zulqadah", "ذوالقعده", "ذي القعده"],
+    12: ["dhulhijjah", "dhulhijja", "zulhijjah", "ذوالحجه", "ذي الحجه"],
+  };
+  for (const [m, names] of Object.entries(extra)) {
+    names.forEach((n) => map.set(nameKey(n), Number(m)));
+  }
+  return map;
+})();
+
 /**
- * Parse a Hijri date string "1448-07-06" (Arabic-Indic digits are
- * accepted too). Returns { year, month, day }, or null when invalid.
+ * Parse a Hijri date string. Accepts "1448-07-06" (Arabic-Indic digits
+ * too) and, since 1.3.0, written dates such as "6 رجب 1448",
+ * "٦ رجب ١٤٤٨ هـ" or "6 Rajab 1448 AH" (month names in Arabic or
+ * English, common spellings). Returns { year, month, day }, or null
+ * when the text is not a valid Hijri date.
  */
 export function parseHijri(text) {
   if (typeof text !== "string") return null;
@@ -206,11 +276,22 @@ export function parseHijri(text) {
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .trim();
-  const match = /^(\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(western);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+  const numeric = /^(\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(western);
+  let year;
+  let month;
+  let day;
+  if (numeric) {
+    year = Number(numeric[1]);
+    month = Number(numeric[2]);
+    day = Number(numeric[3]);
+  } else {
+    const written = /^(\d{1,2})\s+(\D+?)\s+(\d{1,4})\s*(?:هـ|ه|ah)?$/i.exec(western);
+    if (!written) return null;
+    month = MONTH_LOOKUP.get(nameKey(written[2]));
+    if (!month) return null;
+    day = Number(written[1]);
+    year = Number(written[3]);
+  }
   try {
     assertHijriParts(year, month, day);
   } catch {
@@ -458,20 +539,102 @@ export function formatHijriParts(parts, options = {}) {
  * is the ISO date string ("2026-12-16") and `weekday` the English
  * weekday name. Length is 29 or 30 depending on the month.
  */
-export function hijriMonthCalendar(year, month) {
-  const length = hijriMonthLength(year, month);
+export function hijriMonthCalendar(year, month, options = {}) {
+  const calendar = calendarOf(options);
   const days = [];
-  for (let day = 1; day <= length; day++) {
-    const gregorian = hijriToGregorian(year, month, day);
+  const limit = calendar === "umalqura" ? 30 : hijriMonthLength(year, month);
+  for (let day = 1; day <= limit; day++) {
+    let gregorian;
+    try {
+      gregorian = hijriToGregorian(year, month, day, { calendar });
+    } catch (error) {
+      if (calendar === "umalqura" && day === 30) break; // 29-day month
+      throw error;
+    }
     days.push({
       year,
       month,
       day,
       gregorian: gregorian.toISOString().slice(0, 10),
-      weekday: gregorianToHijri(gregorian).weekday,
+      weekday: gregorianToHijri(gregorian, { calendar }).weekday,
     });
   }
   return days;
+}
+
+/**
+ * Length of a Hijri month (29 or 30) in the chosen calendar. The
+ * default is the civil rule (same as hijriMonthLength); with
+ * { calendar: "umalqura" } it is read from Intl.
+ */
+export function hijriMonthLengthIn(year, month, options = {}) {
+  if (calendarOf(options) === "civil") return hijriMonthLength(year, month);
+  return hijriMonthCalendar(year, month, options).length;
+}
+
+const EVENT_DEFS = [
+  { id: "new-year", month: 1, day: 1, ar: "رأس السنة الهجرية", en: "Islamic New Year" },
+  { id: "ashura", month: 1, day: 10, ar: "يوم عاشوراء", en: "Day of Ashura" },
+  { id: "mawlid", month: 3, day: 12, ar: "المولد النبوي", en: "Mawlid al-Nabi" },
+  { id: "isra-miraj", month: 7, day: 27, ar: "الإسراء والمعراج", en: "Isra and Mi'raj" },
+  { id: "mid-shaban", month: 8, day: 15, ar: "ليلة النصف من شعبان", en: "Mid-Sha'ban" },
+  { id: "ramadan-start", month: 9, day: 1, ar: "بداية رمضان", en: "First day of Ramadan" },
+  { id: "laylat-al-qadr", month: 9, day: 27, ar: "ليلة القدر (٢٧ رمضان، المشهور)", en: "Laylat al-Qadr (traditional 27th)" },
+  { id: "eid-al-fitr", month: 10, day: 1, ar: "عيد الفطر", en: "Eid al-Fitr" },
+  { id: "arafah", month: 12, day: 9, ar: "يوم عرفة", en: "Day of Arafah" },
+  { id: "eid-al-adha", month: 12, day: 10, ar: "عيد الأضحى", en: "Eid al-Adha" },
+];
+
+/**
+ * Well-known Islamic occasions of a Hijri year, in calendar order, each
+ * with its Gregorian date: [{ id, nameAr, nameEn, year, month, day,
+ * gregorian }]. Dates follow the chosen calendar (civil by default), so
+ * actual observance — Eid especially — can differ by a day; confirm
+ * with the official announcement. Laylat al-Qadr and Isra and Mi'raj
+ * are traditional dates, not certain ones.
+ */
+export function hijriEvents(year, options = {}) {
+  if (!Number.isInteger(year) || year < 1) {
+    throw new RangeError("year must be a positive integer (AH)");
+  }
+  return EVENT_DEFS.map((e) => ({
+    id: e.id,
+    nameAr: e.ar,
+    nameEn: e.en,
+    year,
+    month: e.month,
+    day: e.day,
+    gregorian: hijriToGregorian(year, e.month, e.day, options)
+      .toISOString()
+      .slice(0, 10),
+  }));
+}
+
+/** Events that fall on the given Gregorian date (usually 0 or 1). */
+export function hijriEventsOn(date, options = {}) {
+  const h = gregorianToHijri(date, options);
+  return hijriEvents(h.year, options).filter(
+    (e) => e.month === h.month && e.day === h.day,
+  );
+}
+
+/**
+ * The next occasion on or after `date` (default now), plus how many
+ * days away it is: { ...event, daysUntil }.
+ */
+export function nextHijriEvent(date = new Date(), options = {}) {
+  const value = toDate(date);
+  const today = Date.UTC(
+    value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate(),
+  );
+  const year = gregorianToHijri(value, options).year;
+  for (const y of [year, year + 1]) {
+    for (const e of hijriEvents(y, options)) {
+      const diff = Math.round((Date.parse(e.gregorian) - today) / MS_PER_DAY);
+      if (diff >= 0) return { ...e, daysUntil: diff };
+    }
+  }
+  throw new Error("no upcoming event found");
 }
 
 export default {
@@ -499,4 +662,8 @@ export default {
   diffHijri,
   formatHijriParts,
   hijriMonthCalendar,
+  hijriMonthLengthIn,
+  hijriEvents,
+  hijriEventsOn,
+  nextHijriEvent,
 };
